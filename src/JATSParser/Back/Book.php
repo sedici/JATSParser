@@ -22,6 +22,18 @@ class Book extends AbstractReference {
 	/* @var $comment string */
 	private $comment;
 
+	/* @var $fpage string */
+	private $fpage;
+
+	/* @var $lpage string */
+	private $lpage;
+
+	/* @var $pageRange string */
+	private $pageRange;
+
+	/* @var $accessDate string */
+	private $accessDate;
+
 	public function __construct(\DOMElement $reference) {
 
 		parent::__construct($reference);
@@ -32,6 +44,11 @@ class Book extends AbstractReference {
 		$this->url = $this->extractFromElement($reference, './/ext-link[1]|.//ext-link[@ext-link-type="uri"][1]|.//elocation-id[1]|.//uri[1]');
 		$this->volume = $this->extractFromElement($reference, ".//volume[1]");
 		$this->edition = $this->extractFromElement($reference, ".//edition[1]");
+		$this->fpage = $this->extractFromElement($reference, ".//fpage[1]");
+		$this->lpage = $this->extractFromElement($reference, ".//lpage[1]");
+		$this->pageRange = $this->extractFromElement($reference, ".//page-range[1]");
+		$isoAccessDate = $this->extractFromElement($reference, ".//date-in-citation[1]/@iso-8601-date");
+		$this->accessDate = !empty($isoAccessDate) ? $isoAccessDate : $this->extractFromElement($reference, ".//date-in-citation[1]");
 		$this->comment = $this->extractFromElement($reference, ".//comment[1]");
 	}
 
@@ -134,4 +151,23 @@ class Book extends AbstractReference {
 		}
 		return "";
 	}
+
+	public function getFpage(): string { return $this->fpage; }
+	public function getLpage(): string { return $this->lpage; }
+
+	public function getPages(): string
+	{
+		if (!empty($this->pageRange)) {
+			return $this->pageRange;
+		}
+		if (!empty($this->fpage) && !empty($this->lpage)) {
+			return ($this->fpage === $this->lpage) ? $this->fpage : $this->fpage . '-' . $this->lpage;
+		}
+		if (!empty($this->fpage)) {
+			return $this->fpage;
+		}
+		return '';
+	}
+
+	public function getAccessDate(): string { return $this->accessDate; }
 }
