@@ -126,7 +126,7 @@ class Reference {
 			case "JATSParser\Back\Conference":
 
 				/* @var $jatsReference Conference */
-				$this->content->type = 'conference';
+				$this->content->type = 'paper-conference';
 				$this->setDate('issued', 'getIssuedDate');
 				$this->setSimpleProperty('genre', 'getComment');
 				break;
