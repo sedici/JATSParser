@@ -10,6 +10,12 @@ class Text {
 		$domDocument = $domElement->ownerDocument;
 		if (!$domDocument) $domDocument = $domElement;
 
+		// Inline formula: one text run that holds the whole formula
+		if ($formula = $jatsText->getFormula()) {
+			$domElement->appendChild(Formula::createInline($domDocument, $formula, $jatsText->getContent()));
+			return;
+		}
+
 		// Dealing with simple text (without any properties)
 		$nodeTypes = $jatsText->getType();
 		if (in_array("normal", $nodeTypes)) {
