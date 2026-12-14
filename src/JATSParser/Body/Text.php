@@ -18,10 +18,25 @@ class Text implements JATSElement {
 
 	private $content;
 
+	/* attributes of a prepared <inline-formula> (see Document::prepareInlineFormulas()) */
+	public const FORMULA_TEX_ATTRIBUTE = 'data-jatsparser-tex';
+	public const FORMULA_MATHML_ATTRIBUTE = 'data-jatsparser-mathml';
+
+	/* @var array|null ['tex' => ?string, 'mathml' => ?string] if this text run is an inline formula */
+	private $formula = null;
+
 	private static $nodeCheck = array("bold", "italic", "sup", "sub", "xref", "underline", "monospace", "ext-link");
 
 	public function __construct(\DOMText $paragraphContent) {
 		$this->content = $paragraphContent->textContent;
+		$parentNode = $paragraphContent->parentNode;
+		if ($parentNode instanceof \DOMElement && $parentNode->nodeName === 'inline-formula' &&
+			($parentNode->hasAttribute(self::FORMULA_TEX_ATTRIBUTE) || $parentNode->hasAttribute(self::FORMULA_MATHML_ATTRIBUTE))) {
+			$this->formula = [
+				'tex' => $parentNode->hasAttribute(self::FORMULA_TEX_ATTRIBUTE) ? $parentNode->getAttribute(self::FORMULA_TEX_ATTRIBUTE) : null,
+				'mathml' => $parentNode->hasAttribute(self::FORMULA_MATHML_ATTRIBUTE) ? $parentNode->getAttribute(self::FORMULA_MATHML_ATTRIBUTE) : null,
+			];
+		}
 		$this->extractTextNodeModifiers($paragraphContent);
 		/* assign normal as a value to a text run if it has non */
 		if ($this->type === NULL) {
@@ -35,6 +50,13 @@ class Text implements JATSElement {
 
 	public function getContent() : string {
 		return $this->content;
+	}
+
+	/**
+	 * @return array|null ['tex' => ?string, 'mathml' => ?string] if this text run is an inline formula
+	 */
+	public function getFormula(): ?array {
+		return $this->formula;
 	}
 
 	/**
