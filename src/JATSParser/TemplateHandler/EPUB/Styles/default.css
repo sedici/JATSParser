@@ -278,3 +278,19 @@ sup a.footnote-link {
     font-weight: bold;
     padding: 0 0.15em;
 }
+/* === Fórmulas === */
+.disp-formula {
+    display: block;
+    margin: 1em 0;
+    text-align: center;
+}
+
+.disp-formula .formula-label {
+    float: right;
+    margin-left: 1em;
+}
+
+.formula-tex {
+    font-family: monospace;
+    font-size: 0.95em;
+}

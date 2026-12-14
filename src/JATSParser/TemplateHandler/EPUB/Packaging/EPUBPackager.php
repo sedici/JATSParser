@@ -17,6 +17,9 @@ class EPUBPackager
         $this->applyStyles($book, $css);
         $this->applyResources($book, $resources);
         $this->addArticleChapter($book, $metadata['title'] ?? 'Artículo', $chapterXhtml);
+        if (strpos($chapterXhtml, '<math') !== false) {
+            $this->declareMathml($book);
+        }
 
         $book->finalize();
 
@@ -63,6 +66,25 @@ class EPUBPackager
             if (!empty($resource['data']) && !empty($resource['internalPath'])) {
                 $fileId = 'img_' . md5($resource['internalPath']);
                 $book->addFile($resource['internalPath'], $fileId, $resource['data'], $resource['mime']);
+            }
+        }
+    }
+
+    /**
+     * EPUB 3 requires the "mathml" property on content documents with MathML. PHPePub does not offer it when
+     * adding a chapter, so it is set on the manifest items of the article chapter.
+     */
+    private function declareMathml(EPub $book): void
+    {
+        $opf = (function () {
+            return $this->opf;
+        })->call($book);
+        if (!$opf || !isset($opf->manifest)) {
+            return;
+        }
+        foreach ($opf->manifest->getItems() as $item) {
+            if (preg_match('/^article(_\d+)?\.xhtml$/', (string) $item->getHref())) {
+                $item->setProperties('mathml');
             }
         }
     }
