@@ -40,8 +40,9 @@ class Webpage extends AbstractReference {
 		$this->month = $this->extractFromElement($reference, ".//month[1]");
 		$this->day   = $this->extractFromElement($reference, ".//day[1]");
 
-		// Fecha de acceso (si existe en el JATS)
-		$this->accessDate = $this->extractFromElement($reference, './/date-in-citation[1]');
+		// Fecha de acceso (prioriza @iso-8601-date para que Reference::setDate la parsee en formato YYYY[-MM[-DD]])
+		$isoAccessDate = $this->extractFromElement($reference, './/date-in-citation[1]/@iso-8601-date');
+		$this->accessDate = !empty($isoAccessDate) ? $isoAccessDate : $this->extractFromElement($reference, './/date-in-citation[1]');
 
 		// URL explícita del recurso (coincide con URL en metadata para webpages)
 		$this->url = $this->extractFromElement($reference, ".//uri[1]");
