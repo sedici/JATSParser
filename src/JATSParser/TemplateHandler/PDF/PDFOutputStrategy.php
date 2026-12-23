@@ -62,8 +62,8 @@ class PDFOutputStrategy implements OutputStrategy {
 		$dom = new \DOMDocument('1.0', 'utf-8');
 		$htmlHead = "<!DOCTYPE html><head><meta http-equiv='Content-Type' content='text/html'; charset=utf-8/></head>";
 		$dom->loadHTML($htmlHead . $htmlString);
-		// mPDF typesets neither TeX nor MathML: show the TeX source, or the MathML as linear text
-		Formula::prepareForPrint($dom, false);
+		// mPDF typesets neither TeX nor MathML: the formulas are drawn as vector images
+		Formula::prepareForPrint($dom, dirname(__DIR__, 4) . '/vendor/mpdf/mpdf/ttfonts/FreeSerif.ttf');
 		$xpath = new \DOMXPath($dom);
 
 		$citationStyle = $plugin->getCitationStyle(\DAORegistry::getDAO('JournalDAO')->getById($journalId));

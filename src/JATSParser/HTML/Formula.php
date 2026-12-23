@@ -1,6 +1,8 @@
 <?php namespace JATSParser\HTML;
 
 use JATSParser\Body\DispFormula as JATSDispFormula;
+use JATSParser\Math\MathmlToSvg;
+use JATSParser\Math\TexToMathml;
 
 /**
  * HTML markup of formulas.
@@ -10,8 +12,7 @@ use JATSParser\Body\DispFormula as JATSDispFormula;
  * MathML namespace, which browsers render natively. Every formula is wrapped in an element with the class
  * "jatsParser__formula", so the article page can typeset only those elements.
  *
- * Formats that can not typeset TeX (PDF, EPUB) call prepareForPrint() to remove the delimiters and show the TeX
- * source as is.
+ * Formats that can not typeset TeX call prepareForPrint(): MathML for EPUB, vector images for PDF.
  */
 class Formula {
 
@@ -91,18 +92,29 @@ class Formula {
 	}
 
 	/**
-	 * For formats without a TeX renderer (PDF, EPUB): show the TeX source without the \( \) / \[ \] delimiters.
-	 * MathML is replaced by its text unless $keepMathml (EPUB 3 supports MathML); kept MathML gets its namespace
-	 * declaration, needed in XHTML.
+	 * For formats without a TeX renderer. In EPUB the formulas are MathML, also those written in TeX; in PDF they are
+	 * vector images, drawn with the outlines of the font $fontPath.
 	 *
-	 * @return bool whether MathML was kept
+	 * If the TeX has something that can not be translated, its source is shown, without the \( \) / \[ \] delimiters;
+	 * a MathML that can not be drawn is shown as linear text.
+	 *
+	 * @param string|null $fontPath font of the formulas for PDF; null to keep the MathML (EPUB)
 	 */
-	public static function prepareForPrint(\DOMDocument $dom, bool $keepMathml = false): bool {
+	public static function prepareForPrint(\DOMDocument $dom, ?string $fontPath = null): void {
 		$xpath = new \DOMXPath($dom);
-		foreach ($xpath->query('//*[contains(concat(" ", normalize-space(@class), " "), " formula-tex ")]') as $texNode) {
+		foreach (iterator_to_array($xpath->query('//*[contains(concat(" ", normalize-space(@class), " "), " formula-tex ")]')) as $texNode) {
 			$tex = $texNode->textContent;
-			if (preg_match('/^\s*\\\\[\(\[](.*)\\\\[\)\]]\s*$/s', $tex, $matches)) {
-				$tex = trim($matches[1]);
+			$display = false;
+			if (preg_match('/^\s*\\\\([\(\[])(.*)\\\\[\)\]]\s*$/s', $tex, $matches)) {
+				$display = $matches[1] === '[';
+				$tex = trim($matches[2]);
+			}
+			$mathml = TexToMathml::convert($tex, $display);
+			$formula = null;
+			if ($mathml !== null) $formula = $fontPath ? self::createImage($dom, $mathml, $tex, $fontPath) : self::importMathml($dom, $mathml);
+			if ($formula) {
+				$texNode->parentNode->replaceChild($formula, $texNode);
+				continue;
 			}
 			while ($texNode->firstChild) {
 				$texNode->removeChild($texNode->firstChild);
@@ -110,24 +122,79 @@ class Formula {
 			$texNode->appendChild($dom->createTextNode($tex));
 		}
 
-		$keptMathml = false;
-		$mathNodes = iterator_to_array($xpath->query('//*[local-name()="math"]'));
-		foreach ($mathNodes as $math) {
+		foreach (iterator_to_array($xpath->query('//*[local-name()="math"]')) as $math) {
 			/* @var $math \DOMElement */
-			if ($keepMathml) {
-				if (!$math->namespaceURI) {
+			if (!$fontPath) {
+				// Namespace declaration, needed in XHTML
+				if (!$math->namespaceURI && !$math->hasAttribute('xmlns')) {
 					$math->setAttribute('xmlns', JATSDispFormula::MATHML_NS);
 				}
-				$keptMathml = true;
 				continue;
 			}
-			$span = $dom->createElement('span');
-			$span->setAttribute('class', 'formula-text');
-			$span->appendChild($dom->createTextNode(self::mathmlToText($math)));
-			$math->parentNode->replaceChild($span, $math);
+			$text = self::mathmlToText($math);
+			$image = self::createImage($dom, $dom->saveXML($math), $text, $fontPath);
+			if (!$image) {
+				$image = $dom->createElement('span');
+				$image->setAttribute('class', 'formula-text');
+				$image->appendChild($dom->createTextNode($text));
+			}
+			$math->parentNode->replaceChild($image, $math);
 		}
 
-		return $keptMathml;
+		if ($fontPath) {
+			self::alignLabels($dom, $xpath);
+			// Destination of the cross-references to the formula: mPDF needs a named anchor
+			foreach (iterator_to_array($xpath->query('//div[contains(concat(" ", normalize-space(@class), " "), " disp-formula ")][@id]')) as $wrapper) {
+				$anchor = $dom->createElement('a');
+				$anchor->setAttribute('name', $wrapper->getAttribute('id'));
+				$wrapper->parentNode->insertBefore($anchor, $wrapper);
+			}
+		}
+	}
+
+	private static function importMathml(\DOMDocument $dom, string $mathml): ?\DOMNode {
+		$document = new \DOMDocument();
+		return @$document->loadXML($mathml) ? self::copyWithoutNamespace($dom, $document->documentElement) : null;
+	}
+
+	/**
+	 * Image of a formula with the size of the text around it (em)
+	 */
+	private static function createImage(\DOMDocument $dom, string $mathml, string $alternativeText, string $fontPath): ?\DOMElement {
+		$drawing = MathmlToSvg::convert($mathml, $fontPath);
+		if (!$drawing) return null;
+		$image = $dom->createElement('img');
+		$image->setAttribute('src', 'data:image/svg+xml;base64,' . base64_encode($drawing['svg']));
+		$image->setAttribute('alt', $alternativeText);
+		$image->setAttribute('class', 'formula-image');
+		$image->setAttribute('style', sprintf('width: %.3Fem; height: %.3Fem; vertical-align: middle; margin: 0;', $drawing['width'], $drawing['height']));
+		return $image;
+	}
+
+	/**
+	 * mPDF has no flexible boxes: a numbered formula is a table, with the formula centered and the number at the right
+	 */
+	private static function alignLabels(\DOMDocument $dom, \DOMXPath $xpath): void {
+		foreach (iterator_to_array($xpath->query('//div[contains(concat(" ", normalize-space(@class), " "), " disp-formula ")][span[@class="formula-label"]]')) as $wrapper) {
+			$label = $xpath->query('span[@class="formula-label"]', $wrapper)->item(0);
+			$table = $dom->createElement('table');
+			$table->setAttribute('class', 'formula-table');
+			$table->setAttribute('width', '100%');
+			$row = $table->appendChild($dom->createElement('tr'));
+			$row->appendChild(self::createCell($dom, '10%', 'left'));
+			$content = $row->appendChild(self::createCell($dom, '80%', 'center'));
+			$number = $row->appendChild(self::createCell($dom, '10%', 'right'));
+			$number->appendChild($label);
+			while ($wrapper->firstChild) $content->appendChild($wrapper->firstChild);
+			$wrapper->appendChild($table);
+		}
+	}
+
+	private static function createCell(\DOMDocument $dom, string $width, string $align): \DOMElement {
+		$cell = $dom->createElement('td');
+		$cell->setAttribute('width', $width);
+		$cell->setAttribute('style', "text-align: $align; vertical-align: middle; border: none; padding: 0;");
+		return $cell;
 	}
 
 	/**

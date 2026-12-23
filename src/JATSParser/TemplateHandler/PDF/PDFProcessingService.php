@@ -523,7 +523,8 @@ abstract class PDFProcessingService
 
   public static function setTablesClass($bodyXpath, $term)
   {
-    $items = $bodyXpath->query('//' . $term);
+    // Las tablas que alinean el número de una fórmula no son tablas del artículo
+    $items = $bodyXpath->query('//' . $term . '[not(ancestor-or-self::table[contains(@class, "formula-table")])]');
 
     foreach ($items as $item) {
       $item->setAttribute('class', 'table');
