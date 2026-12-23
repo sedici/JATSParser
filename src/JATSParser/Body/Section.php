@@ -10,6 +10,9 @@ class Section extends AbstractElement {
 	/* section title */
 	private $title;
 
+	/* @var $titleContent Text[] section title with its formatting, cross-references... */
+	private $titleContent;
+
 	/* @var $type int type os a section: 1, 2, 3, 4 -> what means section, subsection, subsubsection, etc. */
 	private $type;
 
@@ -27,6 +30,7 @@ class Section extends AbstractElement {
 		parent::__construct($section);
 
 		$this->title = $this->extractFromElement("title", $section);
+		$this->titleContent = $this->extractFormattedText("./title", $section);
 		$this->id = $this->extractFromElement("./@id", $section);
 
 		$this->extractType($section);
@@ -36,6 +40,11 @@ class Section extends AbstractElement {
 
 	public function getTitle() : ?string {
 		return $this->title;
+	}
+
+	/** @return Text[] */
+	public function getTitleContent() : array {
+		return $this->titleContent;
 	}
 
 	public function getContent() : array {
