@@ -12,7 +12,7 @@ This is the SEDICI fork of [Vitaliy-1/JATSParser](https://github.com/Vitaliy-1/J
 ## Installation
 
 ```bash
-git clone -b migrate/to-ojs3-5 https://github.com/sedici/JATSParser.git
+git clone -b dev-3_5 https://github.com/sedici/JATSParser.git
 cd JATSParser
 composer install
 ```
