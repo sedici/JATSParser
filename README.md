@@ -17,6 +17,8 @@ cd JATSParser
 composer install
 ```
 
+mPDF 8.1.3 declares support up to PHP 8.2. With a later version, add `--ignore-platform-req=php+` to the `composer install` command.
+
 ## Usage
 
 Convert a JATS XML file to HTML:
