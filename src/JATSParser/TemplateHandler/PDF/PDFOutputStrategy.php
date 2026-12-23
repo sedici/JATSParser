@@ -6,6 +6,7 @@ use JATSParser\TemplateHandler\PDF\PDFCreationService;
 use Mpdf\Mpdf;
 use JATSParser\Body\Document;
 use JATSParser\HTML\Document as HTMLDocument;
+use JATSParser\HTML\Formula;
 use APP\facades\Repo;
 use JATSParser\TemplateHandler\OutputStrategy;
 
@@ -61,6 +62,8 @@ class PDFOutputStrategy implements OutputStrategy {
 		$dom = new \DOMDocument('1.0', 'utf-8');
 		$htmlHead = "<!DOCTYPE html><head><meta http-equiv='Content-Type' content='text/html'; charset=utf-8/></head>";
 		$dom->loadHTML($htmlHead . $htmlString);
+		// mPDF typesets neither TeX nor MathML: show the TeX source, or the MathML as linear text
+		Formula::prepareForPrint($dom, false);
 		$xpath = new \DOMXPath($dom);
 
 		$citationStyle = $plugin->getCitationStyle(\DAORegistry::getDAO('JournalDAO')->getById($journalId));

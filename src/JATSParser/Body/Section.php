@@ -123,6 +123,9 @@ class Section extends AbstractElement {
 					$versa = new Verse($sectionElement);
 					$content[] = $versa;
 					break;
+				case "disp-formula":
+					$content[] = new DispFormula($sectionElement);
+					break;
 			}
 		}
 		$this->content = $content;

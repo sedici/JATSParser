@@ -208,6 +208,9 @@ class Document extends \DOMDocument {
 					$parentEl->appendChild($verseGroup);
 					$verseGroup->setContent($articleSection);
 					break;
+				case "JATSParser\Body\DispFormula":
+					$parentEl->appendChild(Formula::createDisplay($this, $articleSection));
+					break;
 				case "JATSParser\Body\Text":
 					// For elements that extend Section, like disp-quote
 					Text::extractText($articleSection, $parentEl);

@@ -36,7 +36,8 @@ class Document {
 		$document = new \DOMDocument;
 		$this->document = $document->load($documentPath);
 		self::$xpath = new \DOMXPath($document);
-	
+		self::prepareInlineFormulas($document);
+
 		$this->extractContent();
 		$this->extractReferences();
 	}
@@ -154,11 +155,33 @@ class Document {
 		$this->references = $references;
 	}
 
+	/**
+	 * Reduce every <inline-formula> to a single text node (its TeX source, or the text of its MathML), keeping the
+	 * formula in attributes: text runs are collected with .//text() everywhere (paragraphs, list items, table
+	 * cells, captions), so the formula then becomes one Text object instead of pieces of TeX or MathML
+	 * (see Text::getFormula()).
+	 */
+	private static function prepareInlineFormulas(\DOMDocument $document): void {
+		$formulas = iterator_to_array($document->getElementsByTagName('inline-formula'));
+		foreach ($formulas as $formula) {
+			/* @var $formula \DOMElement */
+			$tex = DispFormula::extractTex($formula);
+			$mathml = DispFormula::extractMathml($formula);
+			$text = $tex ?? trim(preg_replace('/\s+/u', ' ', $formula->textContent));
+			while ($formula->firstChild) {
+				$formula->removeChild($formula->firstChild);
+			}
+			if ($tex !== null) $formula->setAttribute(Text::FORMULA_TEX_ATTRIBUTE, $tex);
+			if ($mathml !== null) $formula->setAttribute(Text::FORMULA_MATHML_ATTRIBUTE, $mathml);
+			$formula->appendChild($document->createTextNode($text));
+		}
+	}
+
 	private function extractContent(): void
 	{
 		$articleContent = array();
 		foreach (self::$xpath->evaluate("/article/body") as $body) {
-			foreach (self::$xpath->evaluate(".//sec|./p|./list|./table-wrap|./fig|./media|./disp-quote|./verse-group", $body) as $content) {
+			foreach (self::$xpath->evaluate(".//sec|./p|./list|./table-wrap|./fig|./media|./disp-quote|./verse-group|./disp-formula", $body) as $content) {
 				switch ($content->nodeName) {
 					case "sec":
 						$articleSection = new Section($content);
@@ -196,6 +219,9 @@ class Document {
 					case "verse-group":
 						$verse = new Verse($content);
 						$articleContent[] = $verse;
+						break;
+					case "disp-formula":
+						$articleContent[] = new DispFormula($content);
 						break;
 				}
 			}
