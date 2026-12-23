@@ -7,6 +7,9 @@ use PKP\file\PrivateFileManager;
 
 class PDFCreationService
 {
+  /** @var bool the page that the current part asks for with <pagebreak /> was already added */
+  private $pageAdded = false;
+
 
   private $publicTemplateManager;
   private $privateTemplateManager;
@@ -112,8 +115,12 @@ class PDFCreationService
       # $margins = $this->setCustomMargins($currentFileData['filepath']);
       # $pdf->WriteHTML($margins); # Esta función permite la utilización de márgenes propios en cada parte del PDF, pero se rompe header y footer. Dejo comentado el uso pero no elimino la lógica por si a futuro la librería lo arregla
 
+      # mPDF escribe el pie al cerrar cada página: si la parte empieza en una página nueva, su pie se asigna después de
+      # agregarla, para que no salga en la última página de la parte anterior (por ejemplo, en una portada sin pie)
+      $startsNewPage = (bool) preg_match('~<pagebreak\s*/?>~', preg_replace('~\{\*.*?\*\}~s', '', file_get_contents($currentFileData['filepath'])));
+
       $pdf->SetHTMLHeader(''); # Desactivo el Header
-      $pdf->SetHTMLFooter(''); # Desactivo el Footer
+      if (!$startsNewPage) $pdf->SetHTMLFooter(''); # Desactivo el Footer
 
       $uses = (array) (isset($catalog[$part]['uses']['use']) ? $catalog[$part]['uses']['use'] : []);
 
@@ -138,7 +145,13 @@ class PDFCreationService
         }
       }
 
+      if ($startsNewPage) { # Primero lo que no es el pie; después, la página nueva
+        usort($fileUses, fn($a, $b) => ($a['role'] === 'footer') <=> ($b['role'] === 'footer'));
+      }
+      $this->pageAdded = false;
+
       foreach ($fileUses as $use) {
+        if ($startsNewPage && !$this->pageAdded && $use['role'] === 'footer') $this->addPartPage($pdf);
         if (array_key_exists($use['role'], $this::USE_MAP)) {
           $fn = $this::USE_MAP[$use['role']];
           $this->$fn($use['filepath'], $pdf, $use['role']);
@@ -146,6 +159,8 @@ class PDFCreationService
           $this->genericProcessing($use['filepath'], $pdf); # Renderiza y escribe, por eso reuso el procesamiento y no es un método aparte
         }
       }
+
+      if ($startsNewPage && !$this->pageAdded) $this->addPartPage($pdf);
 
       if (array_key_exists($currentFileData['type'], $this::PROCESS_MAP)) {
         $fn = $this::PROCESS_MAP[$currentFileData['type']];
@@ -156,6 +171,22 @@ class PDFCreationService
     }
 
     return $pdf->output('a', 'S');
+  }
+
+  private function addPartPage($pdf)
+  {
+    $pdf->AddPage();
+    $pdf->SetHTMLFooter('');
+    $this->pageAdded = true;
+  }
+
+  private function checkPageBreak($html, $pdf)
+  {
+    if ($this->pageAdded) { # La página nueva ya se agregó en buildPDF()
+      $html = preg_replace('~<pagebreak\s*/?>~', '', $html);
+      $this->pageAdded = false;
+    }
+    return PDFProcessingService::checkPageBreak($html, $pdf);
   }
 
   private function genericUses($filepath, $pdf, $type)
@@ -224,7 +255,7 @@ class PDFCreationService
   { # Este método sirve para renderizar cualquier cosa genérica que use metadatos  
     $html = $this->templateManager->fetch($filepath);
 
-    $html = PDFProcessingService::checkPageBreak($html, $pdf);
+    $html = $this->checkPageBreak($html, $pdf);
     $pdf->WriteHTML($html);
   }
 
@@ -310,7 +341,7 @@ class PDFCreationService
       $r = PDFProcessingService::processExternalLinks($newDoc);
 
       $html = $this->templateManager->fetch($path);
-      $html = PDFProcessingService::checkPageBreak($html, $pdf);
+      $html = $this->checkPageBreak($html, $pdf);
       $r = $html . $r;
       $pdf->WriteHTML($r);
     }
@@ -383,7 +414,7 @@ class PDFCreationService
     }
 
     $html = $this->templateManager->fetch($path);
-    $html = PDFProcessingService::checkPageBreak($html, $pdf); # Si la plantilla pide una página nueva, ya se agregó
+    $html = $this->checkPageBreak($html, $pdf); # Si la plantilla pide una página nueva, ya se agregó
     $html = preg_replace('~<pagebreak\s*/?>~i', '', $html);
     $pdf->WriteHTML($html . '<div class="article-body">' . $isolatedBody . '</div>');
   }
