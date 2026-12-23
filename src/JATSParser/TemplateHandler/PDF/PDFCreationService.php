@@ -213,6 +213,11 @@ class PDFCreationService
 
     $this->privateTemplateManager->assign('baseFunctions', $baseFunctions);
     $this->publicTemplateManager->assign('baseFunctions', $baseFunctions);
+
+    # Piezas de la portada (título, autorías, resúmenes...) compartidas por las plantillas del catálogo
+    $articleParts = $this->publicTemplateManager->getTemplateDir()[0] . "/articleParts.tpl";
+    $this->privateTemplateManager->assign('articleParts', $articleParts);
+    $this->publicTemplateManager->assign('articleParts', $articleParts);
   }
 
   private function genericProcessing($pdf, $filepath)
@@ -369,15 +374,18 @@ class PDFCreationService
       }
     }
 
-    $isolatedBody = '<div class="article-body">';
-    $isolatedBody = $bodyDom->saveHTML();
+    # Solo el contenido de <body>: con el documento completo, mPDF descarta lo que la plantilla escribe antes (por ejemplo,
+    # <columns />)
+    $isolatedBody = '';
+    $body = $bodyDom->getElementsByTagName('body')->item(0);
+    foreach ($body ? $body->childNodes : [] as $child) {
+      $isolatedBody .= $bodyDom->saveHTML($child);
+    }
+
     $html = $this->templateManager->fetch($path);
-    $html = PDFProcessingService::checkPageBreak($html, $pdf);
-    $isolatedBody = $html . $isolatedBody . "</div>";
-
-    $pdf->writeHTML($isolatedBody);
-
-    return $htmlString;
+    $html = PDFProcessingService::checkPageBreak($html, $pdf); # Si la plantilla pide una página nueva, ya se agregó
+    $html = preg_replace('~<pagebreak\s*/?>~i', '', $html);
+    $pdf->WriteHTML($html . '<div class="article-body">' . $isolatedBody . '</div>');
   }
 
   private static function staticWhereToLook($selectedTemplate, $file, $plugin, $fileManager, $journalId) # No es que me encante duplicar el método, pero sino implica rehacer mucha lógica para que el original sea estático
