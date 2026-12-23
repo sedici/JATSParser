@@ -29,7 +29,11 @@ class Thesis extends AbstractReference {
 		// 2. If <publisher-name> ALSO exists, it is the Database/Service -> maps to CSL 'archive'.
 		// 3. If only <publisher-name> exists (no institution), it falls back to 'publisher'.
 
-		$instName = $this->extractFromElement($reference, ".//institution-name[1]|.//institution[1]");
+		// Prioriza <institution> directa de <element-citation> sobre la anidada dentro de <institution-wrap> (ROR/OpenAlex)
+		$instName = $this->extractFromElement($reference, "./element-citation/institution-name[1]|./element-citation/institution[1]");
+		if (empty($instName)) {
+			$instName = $this->extractFromElement($reference, "(.//institution-name|.//institution)[1]");
+		}
 		$pubDesc = $this->extractFromElement($reference, ".//publisher-name[1]");
 
 		if (!empty($instName)) {

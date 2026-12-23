@@ -29,8 +29,8 @@ class EPUBOutputStrategy implements OutputStrategy {
         $dom = new \DOMDocument('1.0', 'utf-8');
         $htmlHead = "<!DOCTYPE html><head><meta http-equiv='Content-Type' content='text/html; charset=utf-8'/></head>";
         $dom->loadHTML($htmlHead . $htmlString);
-        // EPUB 3 supports MathML (the packager declares it); TeX can not be typeset by most readers: show its source
-        Formula::prepareForPrint($dom, true);
+        // EPUB 3 supports MathML (the packager declares it); TeX is translated into it
+        Formula::prepareForPrint($dom);
         $xpath = new \DOMXPath($dom);
 
         // Estilo de citas

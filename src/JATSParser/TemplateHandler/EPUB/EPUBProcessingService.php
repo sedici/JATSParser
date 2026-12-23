@@ -244,7 +244,7 @@ abstract class EPUBProcessingService
       $newHtml = '';
       if ($body) {
         foreach ($body->childNodes as $child) {
-          $newHtml .= $tempDom->saveHTML($child);
+          $newHtml .= $tempDom->saveXML($child); # XML: appendXML() descarta las notas con <br>, <img> o entidades de HTML
         }
       } else {
         $newHtml = $footnote['text'];

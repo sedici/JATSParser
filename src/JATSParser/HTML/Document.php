@@ -180,7 +180,10 @@ class Document extends \DOMDocument {
 					break;
 				case "JATSParser\Body\Section":
 					if ($articleSection->getTitle()) {
-						$sectionElement = $this->createElement("h" . ($articleSection->getType() + 1), $articleSection->getTitle());
+						$sectionElement = $this->createElement("h" . ($articleSection->getType() + 1));
+						foreach ($articleSection->getTitleContent() as $titleText) {
+							Text::extractText($titleText, $sectionElement);
+						}
 						$sectionElement->setAttribute("class", "article-section-title");
 						$parentEl->appendChild($sectionElement);
 					}
@@ -188,8 +191,12 @@ class Document extends \DOMDocument {
 					break;
 				case "JATSParser\Body\DispQuote":
 					$blockQuote = $this->createElement("blockquote");
+					if ($articleSection->isEpigraph()) $blockQuote->setAttribute("class", "epigraph");
 					if ($articleSection->getTitle()) {
-						$sectionElement = $this->createElement("h" . ($articleSection->getType() + 1), $articleSection->getTitle());
+						$sectionElement = $this->createElement("h" . ($articleSection->getType() + 1));
+						foreach ($articleSection->getTitleContent() as $titleText) {
+							Text::extractText($titleText, $sectionElement);
+						}
 						$sectionElement->setAttribute("class", "article-dispquote-title");
 						$blockQuote->appendChild($sectionElement);
 					}

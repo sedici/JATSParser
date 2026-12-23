@@ -44,8 +44,8 @@ class PDFOutputStrategy implements OutputStrategy {
 			'PDFA' => true,
 			'PDFAauto' => true,
 			'tempDir' => $tempDir,
-			'margin_top' => $ojsConfiguration['margin_top'],
-			'margin_bottom' => $ojsConfiguration['margin_bottom'], 
+			'margin_top' => $ojsConfiguration['margin_top'] ?? 25,
+			'margin_bottom' => $ojsConfiguration['margin_bottom'] ?? 30,
 			'margin_left' => $ojsConfiguration['margin_left'] ?? 25,
 			'margin_right' => $ojsConfiguration['margin_right'] ?? 25,
 		]); # Versión 8.1.3. Los genero así para que la salida sea un PDF/A válido
@@ -62,8 +62,8 @@ class PDFOutputStrategy implements OutputStrategy {
 		$dom = new \DOMDocument('1.0', 'utf-8');
 		$htmlHead = "<!DOCTYPE html><head><meta http-equiv='Content-Type' content='text/html'; charset=utf-8/></head>";
 		$dom->loadHTML($htmlHead . $htmlString);
-		// mPDF typesets neither TeX nor MathML: show the TeX source, or the MathML as linear text
-		Formula::prepareForPrint($dom, false);
+		// mPDF typesets neither TeX nor MathML: the formulas are drawn as vector images
+		Formula::prepareForPrint($dom, dirname(__DIR__, 4) . '/vendor/mpdf/mpdf/ttfonts/FreeSerif.ttf');
 		$xpath = new \DOMXPath($dom);
 
 		$citationStyle = $plugin->getCitationStyle(\DAORegistry::getDAO('JournalDAO')->getById($journalId));

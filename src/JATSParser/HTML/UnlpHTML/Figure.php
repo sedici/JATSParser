@@ -52,6 +52,7 @@ class Figure extends \DOMElement {
         $srcNode = $this->ownerDocument->createElement("img");
         $divNode->appendChild($srcNode);
         $srcNode->setAttribute("src", rawurlencode($jatsFigure->getLink()));
+        $srcNode->setAttribute("alt", $jatsFigure->getAltText());
 
         /* Set figure notes in separate paragraph AFTER the image
         * @var $figureContent JATSPar

@@ -10,6 +10,9 @@ class Figure extends AbstractElement {
 	/* @var $link string */
 	private $link;
 
+	/* @var $altText string */
+	private $altText;
+
 	/* @var $id string */
 	private $id;
 
@@ -32,6 +35,7 @@ class Figure extends AbstractElement {
 		*/
 
 		$this->link = $this->extractFromElement(".//graphic/@xlink:href", $figureElement);
+		$this->altText = trim((string) $this->extractFromElement(".//graphic/alt-text | ./alt-text", $figureElement));
 		$this->title = $this->extractTitleOrCaption($figureElement, self::JATS_EXTRACT_TITLE);
 		$this->content = $this->extractTitleOrCaption($figureElement, self::JATS_EXTRACT_CAPTION);
 
@@ -43,6 +47,14 @@ class Figure extends AbstractElement {
 
 	public function getLink(): ?string {
 		return $this->link;
+	}
+
+	/** Alternative text; the title of the figure if it has none */
+	public function getAltText(): string {
+		if ($this->altText !== '') return $this->altText;
+		$title = '';
+		foreach ($this->title ?? [] as $text) $title .= $text->getContent();
+		return trim($title);
 	}
 
 	public function getId(): ?string {

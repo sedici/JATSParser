@@ -25,7 +25,7 @@ class Text implements JATSElement {
 	/* @var array|null ['tex' => ?string, 'mathml' => ?string] if this text run is an inline formula */
 	private $formula = null;
 
-	private static $nodeCheck = array("bold", "italic", "sup", "sub", "xref", "underline", "monospace", "ext-link");
+	private static $nodeCheck = array("bold", "italic", "sup", "sub", "xref", "underline", "monospace", "strike", "ext-link");
 
 	public function __construct(\DOMText $paragraphContent) {
 		$this->content = $paragraphContent->textContent;

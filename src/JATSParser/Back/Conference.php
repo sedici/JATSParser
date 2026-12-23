@@ -29,6 +29,30 @@ class Conference extends AbstractReference {
 	/* @var $comment string */
 	private $comment;
 
+	/* @var $fpage string */
+	private $fpage;
+
+	/* @var $lpage string */
+	private $lpage;
+
+	/* @var $pageRange string */
+	private $pageRange;
+
+	/* @var $volume string */
+	private $volume;
+
+	/* @var $issue string */
+	private $issue;
+
+	/* @var $edition string */
+	private $edition;
+
+	/* @var $publisherName string */
+	private $publisherName;
+
+	/* @var $accessDate string */
+	private $accessDate;
+
 	public function __construct(\DOMElement $reference) {
 
 		parent::__construct($reference);
@@ -40,6 +64,15 @@ class Conference extends AbstractReference {
 		$this->confDate = $this->extractFromElement($reference, ".//conf-date");
 		$this->month = $this->extractFromElement($reference, ".//month[1]");
 		$this->day = $this->extractFromElement($reference, ".//day[1]");
+		$this->fpage = $this->extractFromElement($reference, ".//fpage[1]");
+		$this->lpage = $this->extractFromElement($reference, ".//lpage[1]");
+		$this->pageRange = $this->extractFromElement($reference, ".//page-range[1]");
+		$this->volume = $this->extractFromElement($reference, ".//volume[1]");
+		$this->issue = $this->extractFromElement($reference, ".//issue[1]");
+		$this->edition = $this->extractFromElement($reference, ".//edition[1]");
+		$this->publisherName = $this->extractFromElement($reference, ".//publisher-name[1]");
+		$isoAccessDate = $this->extractFromElement($reference, ".//date-in-citation[1]/@iso-8601-date");
+		$this->accessDate = !empty($isoAccessDate) ? $isoAccessDate : $this->extractFromElement($reference, ".//date-in-citation[1]");
 		$this->url = $this->extractFromElement($reference, './/elocation-id[1]|.//ext-link[@ext-link-type="uri"][1]|.//uri[1]');
 		$this->comment = $this->extractFromElement($reference, ".//comment[@content-type='presentation-type'][1]|.//comment[1]");
 	}
@@ -149,5 +182,28 @@ class Conference extends AbstractReference {
 	{
 		return $this->comment;
 	}
+
+	public function getFpage(): string { return $this->fpage; }
+	public function getLpage(): string { return $this->lpage; }
+
+	public function getPages(): string
+	{
+		if (!empty($this->pageRange)) {
+			return $this->pageRange;
+		}
+		if (!empty($this->fpage) && !empty($this->lpage)) {
+			return ($this->fpage === $this->lpage) ? $this->fpage : $this->fpage . '-' . $this->lpage;
+		}
+		if (!empty($this->fpage)) {
+			return $this->fpage;
+		}
+		return '';
+	}
+
+	public function getVolume(): string { return $this->volume; }
+	public function getIssue(): string { return $this->issue; }
+	public function getEdition(): string { return $this->edition; }
+	public function getPublisherName(): string { return $this->publisherName; }
+	public function getAccessDate(): string { return $this->accessDate; }
 }
 

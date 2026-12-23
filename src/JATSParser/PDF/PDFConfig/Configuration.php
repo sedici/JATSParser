@@ -6,6 +6,7 @@ class Configuration {
     private $metadata = [];
     private $config = [];
     private $orcid_logo = [];
+    private $ror_logo = '';
     private $images = [];
 
     public static $supportedCustomCitationStyles = ['apa'];
@@ -14,6 +15,7 @@ class Configuration {
     public function __construct($metadata) {
         $this->metadata = $metadata;
 
+        $this->ror_logo = $metadata['plugin_path'] . '/JATSParser/logo/ror-white.png';
         $this->orcid_logo = [
             'no_bg' => $metadata['plugin_path'] . '/JATSParser/logo/orcid.png',
             'white_bg' => $metadata['plugin_path'] . '/JATSParser/logo/orcid-white.png',
@@ -269,6 +271,11 @@ class Configuration {
     
     public function getOrcidLogo() {
         return $this->orcid_logo;
+    }
+
+    /** Ícono de ROR, con fondo blanco */
+    public function getRorLogo() {
+        return $this->ror_logo;
     }
 
     public function getImages() {

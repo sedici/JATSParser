@@ -44,6 +44,12 @@ class Text {
 					case "underline":
 						$typeArray[] = "u";
 						break;
+					case "strike":
+						$typeArray[] = "s";
+						break;
+					case "monospace":
+						$typeArray[] = "code";
+						break;
 					case is_array($nodeType):
 						foreach ($nodeType as $elementName => $elementAttrs) {
 							if ($elementName === "xref") {
