@@ -233,11 +233,13 @@ class PDFCreationService
     $this->publicTemplateManager->assign('license_logo', $licenseImg);
     $this->publicTemplateManager->assign('authors', $metadata['authors']);
     $this->publicTemplateManager->assign('orcid_logo', $config->getOrcidLogo());
+    $this->publicTemplateManager->assign('ror_logo', $config->getRorLogo());
     $this->publicTemplateManager->assign('images', $config->getImages());
 
     $this->privateTemplateManager->assign('license_logo', $licenseImg);
     $this->privateTemplateManager->assign('authors', $metadata['authors']);
     $this->privateTemplateManager->assign('orcid_logo', $config->getOrcidLogo());
+    $this->privateTemplateManager->assign('ror_logo', $config->getRorLogo());
     $this->privateTemplateManager->assign('images', $config->getImages());
 
     $baseFunctions = $this->publicTemplateManager->getTemplateDir()[0] . "/baseFunctions.tpl";
@@ -389,6 +391,14 @@ class PDFCreationService
     $footnotesSection = $footnotesSection->item(0);
 
     PDFProcessingService::setTablesClass($bodyXpath, 'table'); # A todas les asigno la clase "table" para no pisar el CSS del footer/header
+    PDFProcessingService::wrapTables($bodyDom, $bodyXpath);
+    $html = $this->templateManager->fetch($path);
+    if (stripos($html, '<columns') === false) {
+      PDFProcessingService::wrapHeadings($bodyDom, $bodyXpath);
+    } else {
+      # En columnas, mPDF superpone renglones con los bloques de títulos y también al equilibrar las de la última página
+      $pdf->keepColumns = true;
+    }
     PDFProcessingService::setTablesClass($bodyXpath, 'td');
     PDFProcessingService::setTablesClass($bodyXpath, 'tr');
     PDFProcessingService::setTablesClass($bodyXpath, 'th');
@@ -413,7 +423,6 @@ class PDFCreationService
       $isolatedBody .= $bodyDom->saveHTML($child);
     }
 
-    $html = $this->templateManager->fetch($path);
     $html = $this->checkPageBreak($html, $pdf); # Si la plantilla pide una página nueva, ya se agregó
     $html = preg_replace('~<pagebreak\s*/?>~i', '', $html);
     $pdf->WriteHTML($html . '<div class="article-body">' . $isolatedBody . '</div>');

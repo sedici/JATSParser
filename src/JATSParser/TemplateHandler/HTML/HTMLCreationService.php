@@ -177,11 +177,13 @@ class HTMLCreationService
     $this->publicTemplateManager->assign('license_logo', $licenseImg);
     $this->publicTemplateManager->assign('authors', $metadata['authors']);
     $this->publicTemplateManager->assign('orcid_logo', $config->getOrcidLogo());
+    $this->publicTemplateManager->assign('ror_logo', $config->getRorLogo());
     $this->publicTemplateManager->assign('images', $config->getImages());
 
     $this->privateTemplateManager->assign('license_logo', $licenseImg);
     $this->privateTemplateManager->assign('authors', $metadata['authors']);
     $this->privateTemplateManager->assign('orcid_logo', $config->getOrcidLogo());
+    $this->privateTemplateManager->assign('ror_logo', $config->getRorLogo());
     $this->privateTemplateManager->assign('images', $config->getImages());
 
     $baseFunctions = $this->publicTemplateManager->getTemplateDir()[0] . "/baseFunctions.tpl";

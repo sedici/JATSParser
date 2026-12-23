@@ -6,6 +6,9 @@ use DOMDocument;
 
 abstract class PDFProcessingService
 {
+  /** Filas a partir de las cuales una tabla puede cortarse entre páginas */
+  private const MAX_UNBROKEN_ROWS = 25;
+
   public static function citeToLink($node, $dom, $xpath, $config)
   {
     $rawHref = urldecode($node->getAttribute('href'));
@@ -518,6 +521,53 @@ abstract class PDFProcessingService
         $arrow->setAttribute('class', 'return-arrow');
         $arrowContainer->appendChild($arrow);
       }
+    }
+  }
+
+  /**
+   * Encierra cada tabla y sus notas en <div class="table-block">, para que las plantillas puedan mantener el título, la
+   * tabla y las notas en la misma página. Las tablas largas quedan afuera y se cortan entre páginas: si no, mPDF las
+   * achica hasta que entran en una sola
+   */
+  public static function wrapTables(\DOMDocument $dom, \DOMXPath $xpath)
+  {
+    foreach (iterator_to_array($xpath->query('//table[not(contains(@class, "formula-table"))][not(ancestor::table)]')) as $table) {
+      if ($xpath->query('.//tr', $table)->length > self::MAX_UNBROKEN_ROWS) {
+        $table->setAttribute('style', 'page-break-inside: auto; ' . $table->getAttribute('style'));
+        continue;
+      }
+      $block = $dom->createElement('div');
+      $block->setAttribute('class', 'table-block');
+      $notes = $table->nextSibling;
+      $table->parentNode->insertBefore($block, $table);
+      $block->appendChild($table);
+      if ($notes instanceof \DOMElement && str_contains($notes->getAttribute('class'), 'table-notes')) {
+        $block->appendChild($notes);
+      }
+    }
+  }
+
+  /**
+   * Encierra los títulos seguidos (sección y subsección) con su primer párrafo en <div class="heading-block">. mPDF solo
+   * mantiene un título junto al bloque siguiente, así que el primero podía quedar solo al pie de la página
+   */
+  public static function wrapHeadings(\DOMDocument $dom, \DOMXPath $xpath)
+  {
+    $isHeading = fn($node) => $node instanceof \DOMElement && preg_match('/^h[2-6]$/', $node->nodeName);
+    $next = function ($node) {
+      do { $node = $node->nextSibling; } while ($node instanceof \DOMText && trim($node->textContent) === '');
+      return $node;
+    };
+    foreach (iterator_to_array($xpath->query('//h2|//h3|//h4|//h5')) as $heading) {
+      if ($heading->parentNode->nodeName === 'div' && $heading->parentNode->getAttribute('class') === 'heading-block') continue;
+      $nodes = [$heading];
+      while ($isHeading($node = $next(end($nodes)))) $nodes[] = $node;
+      if (count($nodes) < 2 || !$node instanceof \DOMElement || $node->nodeName !== 'p') continue;
+      $nodes[] = $node;
+      $block = $dom->createElement('div');
+      $block->setAttribute('class', 'heading-block');
+      $heading->parentNode->insertBefore($block, $heading);
+      foreach ($nodes as $node) $block->appendChild($node);
     }
   }
 
